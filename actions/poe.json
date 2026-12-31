@@ -1,0 +1,52 @@
+{
+    "id": "{9B9CD2B6-BDBA-565D-A5F0-B979F271364E}",
+    "caption": "Switch PoE of a port",
+    "form": [
+        {
+            "type": "NumberSpinner",
+            "name": "PORT",
+            "caption": "Port",
+            "minimum": 1,
+            "value": 1
+        },
+        {
+            "type": "Select",
+            "name": "ENABLE",
+            "caption": "PoE",
+            "options": [
+                {
+                    "caption": "On",
+                    "value": true
+                },
+                {
+                    "caption": "Off",
+                    "value": false
+                }
+            ],
+            "value": true
+        }
+    ],
+    "action": "NETSW_SetPortPoe($_IPS['TARGET'], $_IPS['PORT'], $_IPS['ENABLE']);",
+    "restrictions": {
+        "objectType": [
+            1
+        ],
+        "moduleID": [
+            "{30B6FE3E-A436-28B5-C641-7E7A8AF8DE57}"
+        ],
+        "includeEnvironments": [
+            "Default",
+            "TestCommands"
+        ]
+    },
+    "format": "PoE port {PORT}: {ENABLE, select, true {on} other {off}}",
+    "locale": {
+        "de": {
+            "Switch PoE of a port": "PoE eines Ports schalten",
+            "On": "An",
+            "Off": "Aus",
+            "PoE port {PORT}: {ENABLE, select, true {on} other {off}}": "PoE Port {PORT}: {ENABLE, select, true {an} other {aus}}"
+        }
+    },
+    "category": "target"
+}

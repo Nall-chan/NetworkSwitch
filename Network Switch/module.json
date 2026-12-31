@@ -1,0 +1,12 @@
+{
+    "id": "{30B6FE3E-A436-28B5-C641-7E7A8AF8DE57}",
+    "name": "Network Switch",
+    "type": 3,
+    "vendor": "",
+    "aliases": [],
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "NETSW",
+    "url": "https://github.com/Nall-chan/NetworkSwitch"
+}

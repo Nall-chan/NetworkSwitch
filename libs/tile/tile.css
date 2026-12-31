@@ -1,0 +1,221 @@
+/* Network Switch – Bausteine der Instanz-Kachel (Grundlage aus der Omada-Library desselben Autors).
+   Farben nur aus dem Design der Kachel-Visualisierung (CSS-Variablen der Visu), Abstufungen per color-mix().
+   Die Rückfallwerte gelten nur ohne Visu (Vorschau). Größenstufen: size-mini, size-compact, size-wide, size-full. */
+:root {
+  --accent: var(--accent-color, #00cdab);
+  --on-accent: var(--on-accent-color, #fff);
+  --text: var(--content-color, #1d1d1f);
+  --card: var(--card-color, #fff);
+  --on-light: var(--on-light-card-color, #1d1d1f);
+  --on-dark: var(--on-dark-card-color, #fff);
+  --chart: var(--chart-color, var(--accent));
+  --disabled: var(--disabled-color, color-mix(in srgb, var(--text) 40%, transparent));
+  --error: var(--error-color, #e5484d);
+  --on-error: var(--on-error-color, #fff);
+  /* Zustandsfarben nach Bedeutung (die Akzentfarbe steht nur für Bedienung: gewählt, an).
+     Die Visu liefert dafür keine Variablen, deshalb feste Standardfarben, nur hier.
+     Fehler bleibt --error der Visu. Im CSS die Rollen-Klassen verwenden (.ok, .warning, .event, .error). */
+  --ok: #19d400;      /* in Ordnung, verbunden, Link, erreichbar */
+  --warning: #ffc107; /* Warnung: Gerät startet neu / wird aktualisiert, Funkband ab 70 % Auslastung */
+  --event: #ff9800;   /* Ereignis, dringender Hinweis: letzter Alarm */
+  --info: #2196f3;    /* Hinweis */
+  --muted: color-mix(in srgb, var(--text) 60%, transparent);
+  --surface: color-mix(in srgb, var(--text) 7%, transparent);
+  --line: color-mix(in srgb, var(--text) 18%, transparent);
+  --neutral: var(--muted);
+  /* Platz für den Maximieren-Pfeil oben rechts (0, wenn die Kachel eine Überschrift hat; tile.js) */
+  --corner: 34px;
+}
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+/* Symcon-App: kein Zoomen der Kachel mit zwei Fingern (zusätzlich viewport und tile.js) */
+html, body { touch-action: pan-x pan-y; }
+body { box-sizing: border-box; padding-top: var(--title-space, 0px); font: 14px/1.35 Poppins, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--text); }
+* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:disabled { cursor: default; }
+input { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 2px 6px; color-scheme: light dark; }
+[hidden] { display: none !important; }
+.muted { color: var(--muted); }
+.app { position: relative; height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 12px; }
+
+/* Kopfzeile: Kennzahlen, rechts Platz für den Maximieren-Pfeil der Visu */
+.head { display: flex; align-items: center; gap: 6px; min-height: 26px; padding-right: var(--corner); flex: none; flex-wrap: wrap; }
+.head .title { font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kpi { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; min-height: 0; text-align: center; gap: 2px; }
+.kpi .big { font-size: clamp(24px, 13vmin, 50px); font-weight: 300; line-height: 1; }
+.kpi .sub { font-size: 12px; color: var(--muted); line-height: 1.3; padding-bottom: 2px; }
+.kpi.alert .big { color: var(--error); }
+/* 1×1: Die Visu zeigt den Titel oben über der Kachel – Inhalt darunter, Untertext einzeilig */
+.size-mini .kpi { justify-content: flex-end; padding-top: 22px; gap: 0; }
+.size-mini .kpi .big { font-size: clamp(18px, 11vmin, 34px); }
+.size-mini .kpi .sub { font-size: 10.5px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Kennzeichen */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; background: var(--surface); white-space: nowrap; }
+.badge.accent { background: var(--accent); color: var(--on-accent); }
+.badge.error { background: var(--error); color: var(--on-error); }
+.badge.off { color: var(--disabled); }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--disabled); }
+/* .on nur für „eingeschaltet“ (Bedienung); Zustände tragen ihre Rolle */
+.dot.on { background: var(--accent); }
+.dot.ok { background: var(--ok); }
+.dot.warning { background: var(--warning); }
+.dot.info { background: var(--info); }
+.dot.neutral { background: var(--neutral); }
+.dot.event { background: var(--event); }
+.dot.info { background: var(--info); }
+.dot.error { background: var(--error); }
+
+.tool { padding: 4px 12px; border-radius: 8px; background: var(--surface); font-size: 13px; white-space: nowrap; }
+.tool:hover:not(:disabled) { background: var(--line); }
+.tool.primary { background: var(--accent); color: var(--on-accent); }
+.tool.danger { background: var(--error); color: var(--on-error); }
+
+/* Gruppen mit Überschrift */
+.group { display: flex; flex-direction: column; min-height: 0; background: color-mix(in srgb, var(--text) 4%, transparent); border: 1px solid var(--line); border-radius: 12px; padding: 4px 10px 8px; }
+.group.grow { flex: 1; }
+.ghead { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); flex: none; flex-wrap: wrap; }
+.ghead > span:first-child { flex: 1; }
+
+/* Listen */
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; overflow: auto; min-height: 0; flex: 1; }
+.list > * { flex: none; }
+.row { display: flex; align-items: center; gap: 10px; padding: 4px 8px; border-radius: 10px; background: var(--surface); min-height: 34px; }
+.row.off { color: var(--disabled); }
+.row .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.row .main > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .l1 { font-weight: 500; }
+.row .l2 { font-size: 12px; color: var(--muted); }
+.row .side { display: flex; align-items: center; gap: 8px; flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.empty { padding: 16px; text-align: center; color: var(--muted); }
+.scroll { overflow: auto; min-height: 0; flex: 1; }
+
+/* Balken */
+.bar { position: relative; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; min-width: 40px; flex: 1; }
+.bar > i { position: absolute; inset: 0 auto 0 0; background: var(--chart); border-radius: 3px; }
+.bar.warning > i { background: var(--warning); }
+
+/* Hinweis und Sicherheitsabfrage */
+.notice { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 5; padding: 8px 12px; border-radius: 10px; background: var(--error); color: var(--on-error); font-size: 13px; box-shadow: 0 2px 8px #0004; }
+.dialog { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: color-mix(in srgb, var(--card) 70%, transparent); }
+.dialog > div { max-width: 90%; padding: 14px 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 16px #0004; display: flex; flex-direction: column; gap: 12px; }
+.dialog .btns { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Switch-Frontpanel: Ports als Kacheln mit Link-LED, PoE-Leistung und PoE-Schalter */
+.panel { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--port-w, 64px), 1fr)); gap: 6px; padding: 8px; border-radius: 12px; background: color-mix(in srgb, var(--text) 4%, transparent); border: 1px solid var(--line); flex: none; }
+.port { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 5px; border-radius: 8px; background: var(--surface); border: 1px solid transparent; min-width: 0; text-align: center; }
+.port .jack { width: 30px; height: 22px; border-radius: 3px 3px 6px 6px; background: color-mix(in srgb, var(--text) 22%, transparent); position: relative; }
+.port .jack::after { content: ''; position: absolute; left: 9px; right: 9px; bottom: 3px; height: 5px; border-radius: 1px; background: var(--card); opacity: .7; }
+.port.ok .jack { background: color-mix(in srgb, var(--ok) 55%, var(--text) 10%); }
+/* Link nur mit 10/100 Mbit/s oder Halbduplex */
+.port.warning .jack { background: color-mix(in srgb, var(--warning) 75%, var(--text) 10%); }
+.port.error .jack { background: color-mix(in srgb, var(--error) 65%, var(--text) 10%); }
+.port .num { font-size: 12px; font-weight: 600; }
+.port .pname { font-size: 10.5px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.port .pw { font-size: 10.5px; color: var(--muted); height: 15px; line-height: 15px; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.port.poe .pwr { color: var(--text); }
+.port.poeoff .pwr { color: var(--disabled); text-decoration: line-through; }
+button.port { cursor: pointer; }
+button.port:hover:not(:disabled) { border-color: var(--line); }
+.port.busy { border-color: var(--accent); }
+.size-mini .panel { --port-w: 34px; padding: 4px; gap: 3px; }
+.size-mini .port .pname, .size-mini .port .pw { display: none; }
+.size-mini .port .jack { width: 22px; height: 16px; }
+.size-compact .panel { --port-w: 32px; padding: 4px; gap: 3px; }
+.size-compact .port { padding: 4px 2px 3px; }
+.size-compact .port .pname { display: none; }
+.size-compact .port .jack { width: 22px; height: 16px; }
+.size-compact .port .jack::after { left: 6px; right: 6px; }
+.size-compact .port .pw { font-size: 9px; letter-spacing: -.02em; }
+.size-compact .port .pw i, .size-compact .port .pw svg { display: none; }
+.size-compact .port .pw { height: 11px; line-height: 11px; }
+.size-compact .head { gap: 4px; }
+.size-wide .panel, .size-full .panel { --port-w: 78px; }
+
+/* Symbole (icons.js ersetzt <i> durch SVG ohne feste Größe) */
+i[class^="fa-"], svg.svg-inline--fa, .nicon svg, .badge svg, .pw svg, .lastalert svg { width: 1em; height: 1em; flex: none; }
+
+.ctrls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: none; }
+.ctrls .muted { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; }
+.seg { display: inline-flex; border-radius: 999px; background: var(--surface); padding: 3px; gap: 2px; }
+.seg button { padding: 3px 10px; border-radius: 999px; font-size: 12.5px; white-space: nowrap; }
+.seg button.on { background: var(--accent); color: var(--on-accent); }
+.seg button:hover:not(.on):not(:disabled) { background: var(--line); }
+.tool { display: inline-flex; align-items: center; gap: 6px; }
+.tool.busy, .seg button.busy { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ctrls svg, .tool svg, .seg svg { width: 1em; height: 1em; }
+
+.seg { flex: none; align-self: flex-start; }
+
+/* Detail-Fenster (Port) */
+.sheet > div { min-width: 240px; gap: 10px; max-height: calc(100vh - 8px); overflow-y: auto; }
+/* Niedrige Kachel: Fenster enger setzen, damit „Schließen“ ohne Scrollen erreichbar bleibt */
+@media (max-height: 380px) {
+  .sheet > div { padding: 8px 14px; gap: 6px; }
+  .sheet .pfacts { gap: 1px 8px; }
+  .sheet .acts { gap: 4px; }
+  .sheet .acts .tool, .sheet .btns .tool { padding-top: 4px; padding-bottom: 4px; }
+}
+.sheethead { font-weight: 600; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; }
+.facts > span:nth-child(odd) { color: var(--muted); }
+.facts .dot { display: inline-block; vertical-align: middle; }
+/* Details eines Ports: Punkt in der Zustandsfarbe, Bezeichnung, Wert (Port-Fenster und Tooltip) */
+.pfacts { display: grid; grid-template-columns: auto auto 1fr; gap: 4px 8px; align-items: center; font-size: 13px; }
+.tip { position: fixed; z-index: 5; pointer-events: none; max-width: calc(100vw - 8px); padding: 8px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 16px rgb(0 0 0 / .25); font-size: 12px; }
+.tip .pfacts { font-size: 12px; gap: 2px 8px; margin-top: 4px; }
+.acts { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.acts .tool { justify-content: center; padding: 6px 12px; }
+.acts .tool:disabled { opacity: .5; }
+.acts .hint { font-size: 11.5px; display: flex; align-items: center; gap: 4px; }
+.acts svg, .facts svg { width: 1em; height: 1em; }
+/* Abgeschalteter Port: gewollt, kein Fehler, deshalb nur abgeblendet mit Sperrsymbol */
+.port.inactive .jack { background: var(--disabled); opacity: .45; }
+.port.inactive .num, .port.inactive .pname, .port.inactive .pw { color: var(--disabled); }
+/* Anschlussart (Switch und Gateway): RJ45 als Buchse, SFP-Schacht flacher, USB als Symbol. Schild oben nur bei Besonderheiten
+   (WAN in Info-Farbe, LAG, SFP, SFP+, Combo, USB neutral). Ports unten ausgerichtet, damit die Buchsen auch ohne Schild auf einer Höhe bleiben */
+.port { justify-content: flex-end; }
+.port .kind { font-size: 9.5px; font-weight: 600; letter-spacing: .04em; line-height: 1.2; padding: 0 5px; border-radius: 999px; background: var(--line); color: var(--muted); }
+.port.sfp .jack { height: 14px; border-radius: 2px; }
+.port.sfp .jack::after { bottom: 4px; height: 3px; }
+.port .pw .ok { color: var(--ok); display: inline-flex; }
+.port .pw .error { color: var(--error); display: inline-flex; }
+.size-compact .port .kind { font-size: 8px; padding: 0 3px; }
+.size-compact .port.sfp .jack { height: 11px; }
+.size-compact .row .side { font-size: 11px; }
+.row.click { cursor: pointer; }
+.row.click:hover { background: var(--line); }
+
+/* Switches mit mehr als 24 Ports (switch.js: .dense).
+   Kompakt: nur Buchse und Nummer. Breit und groß bei geringer Höhe: zwei Reihen wie am Gerät, ungerade oben und gerade unten,
+   ohne Portnamen im Panel (Name im Tooltip und in der Liste). Maximiert bleibt die normale Anordnung. */
+.size-compact .panel.dense .port .pw, .size-compact .panel.dense .port .kind { display: none; }
+@media (max-width: 420px), (max-height: 240px) {
+  .size-compact .panel.dense { --port-w: 17px; gap: 2px; padding: 3px; }
+  .size-compact .panel.dense .port { padding: 2px 0 1px; gap: 0; border-radius: 4px; }
+  .size-compact .panel.dense .port .jack { width: 13px; height: 9px; border-radius: 2px 2px 3px 3px; }
+  .size-compact .panel.dense .port.sfp .jack { height: 7px; }
+  .size-compact .panel.dense .port .jack::after { left: 4px; right: 4px; bottom: 1px; height: 2px; }
+  .size-compact .panel.dense .port .num { font-size: 9px; line-height: 11px; }
+}
+@media (max-height: 760px) {
+  .size-wide .panel.dense, .size-full .panel.dense { grid-template-columns: none; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 6px; }
+  .size-wide .panel.dense .port, .size-full .panel.dense .port { padding: 4px 0 3px; }
+  .size-wide .panel.dense .port .pname, .size-full .panel.dense .port .pname { display: none; }
+  .size-wide .panel.dense .port .jack, .size-full .panel.dense .port .jack { width: 24px; height: 18px; }
+  .size-wide .panel.dense .port.sfp .jack, .size-full .panel.dense .port.sfp .jack { height: 12px; }
+  .size-wide .panel.dense .port .jack::after, .size-full .panel.dense .port .jack::after { left: 7px; right: 7px; }
+  .size-wide .panel.dense .port .kind, .size-full .panel.dense .port .kind { font-size: 8px; padding: 0 2px; letter-spacing: 0; }
+  .size-wide .panel.dense .port .pw, .size-full .panel.dense .port .pw { font-size: 9px; height: 12px; line-height: 12px; letter-spacing: -.02em; }
+  .size-wide .panel.dense .port .pw svg, .size-wide .panel.dense .port .pw i, .size-full .panel.dense .port .pw svg, .size-full .panel.dense .port .pw i { display: none; }
+}
+@media (max-height: 760px) and (max-width: 1000px) {
+  .size-wide .panel.dense { gap: 2px; padding: 4px; }
+  .size-wide .panel.dense .port { border-radius: 5px; }
+  .size-wide .panel.dense .port .jack { width: 17px; height: 12px; }
+  .size-wide .panel.dense .port.sfp .jack { height: 9px; }
+  .size-wide .panel.dense .port .jack::after { left: 5px; right: 5px; bottom: 2px; height: 3px; }
+  .size-wide .panel.dense .port .num { font-size: 10px; line-height: 12px; }
+  .size-wide .panel.dense .port .kind { font-size: 7px; }
+  .size-wide .panel.dense .port .pw { font-size: 8px; height: 10px; line-height: 10px; }
+}

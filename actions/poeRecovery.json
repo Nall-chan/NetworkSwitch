@@ -1,0 +1,36 @@
+{
+    "id": "{02E79C02-F78E-38AE-B803-415861683EDA}",
+    "caption": "Restart PoE of a port",
+    "form": [
+        {
+            "type": "NumberSpinner",
+            "name": "PORT",
+            "caption": "Port",
+            "minimum": 1,
+            "value": 1
+        }
+    ],
+    "action": "NETSW_RecoverPoe($_IPS['TARGET'], $_IPS['PORT']);",
+    "restrictions": {
+        "objectType": [
+            1
+        ],
+        "moduleID": [
+            "{30B6FE3E-A436-28B5-C641-7E7A8AF8DE57}"
+        ],
+        "includeEnvironments": [
+            "Default",
+            "TestCommands"
+        ]
+    },
+    "format": "Restart PoE at port {PORT}",
+    "description": "Switches the PoE power of the port off briefly, e.g. to restart a hanging camera or access point.",
+    "locale": {
+        "de": {
+            "Restart PoE of a port": "PoE eines Ports neu starten",
+            "Restart PoE at port {PORT}": "PoE an Port {PORT} neu starten",
+            "Switches the PoE power of the port off briefly, e.g. to restart a hanging camera or access point.": "Schaltet die PoE-Versorgung des Ports kurz ab, z. B. um eine hängende Kamera oder einen Access Point neu zu starten."
+        }
+    },
+    "category": "target"
+}

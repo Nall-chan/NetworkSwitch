@@ -1,0 +1,12 @@
+{
+    "id": "{6D7DFD95-4267-025A-B258-427D96FA43A6}",
+    "name": "NetworkSwitch",
+    "author": "Michael Tröger",
+    "url": "https://github.com/Nall-chan/NetworkSwitch",
+    "compatibility": {
+        "version": "8.1"
+    },
+    "version": "0.10",
+    "build": 1,
+    "date": 1798720717
+}

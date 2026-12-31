@@ -1,0 +1,53 @@
+{
+    "id": "{DFB94586-19D7-ABEE-F0CE-BBC297025F76}",
+    "caption": "Enable or disable port",
+    "form": [
+        {
+            "type": "NumberSpinner",
+            "name": "PORT",
+            "caption": "Port",
+            "minimum": 1,
+            "value": 1
+        },
+        {
+            "type": "Select",
+            "name": "ENABLE",
+            "caption": "Port active",
+            "options": [
+                {
+                    "caption": "On",
+                    "value": true
+                },
+                {
+                    "caption": "Off",
+                    "value": false
+                }
+            ],
+            "value": true
+        }
+    ],
+    "action": "NETSW_SetPortEnabled($_IPS['TARGET'], $_IPS['PORT'], $_IPS['ENABLE']);",
+    "restrictions": {
+        "objectType": [
+            1
+        ],
+        "moduleID": [
+            "{30B6FE3E-A436-28B5-C641-7E7A8AF8DE57}"
+        ],
+        "includeEnvironments": [
+            "Default",
+            "TestCommands"
+        ]
+    },
+    "format": "Port {PORT}: {ENABLE, select, true {enable} other {disable}}",
+    "locale": {
+        "de": {
+            "Enable or disable port": "Port aktivieren oder deaktivieren",
+            "Port active": "Port aktiv",
+            "On": "An",
+            "Off": "Aus",
+            "Port {PORT}: {ENABLE, select, true {enable} other {disable}}": "Port {PORT}: {ENABLE, select, true {aktivieren} other {deaktivieren}}"
+        }
+    },
+    "category": "target"
+}
