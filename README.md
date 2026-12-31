@@ -57,6 +57,8 @@ Das Modul nutzt SNMP in der Version 2c und die herstellerunabhängigen Standardw
 
 Über den Module Store das Modul `Netzwerk-Switch` installieren: Im Module Store nach „Netzwerk-Switch“ suchen (vollständiger Name) und das Modul hinzufügen.
 
+![Module Store](imgs/install.png)
+
 ## 4. Einrichten der Instanzen in Symcon
 
 Unter „Instanz hinzufügen“ ist das Modul `Netzwerk-Switch` über den Schnellfilter zu finden. Für jeden Switch wird eine Instanz angelegt. Eine automatische Suche gibt es nicht, weil sie das ganze Netz per SNMP abfragen müsste.
