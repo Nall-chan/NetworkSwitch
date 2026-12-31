@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 eval('declare(strict_types=1);namespace NetworkSwitch\Helper {?>' . file_get_contents(dirname(__DIR__) . '/libs/helper/BufferHelper.php') . '}');
 eval('declare(strict_types=1);namespace NetworkSwitch\Helper {?>' . file_get_contents(dirname(__DIR__) . '/libs/helper/DebugHelper.php') . '}');
+eval('declare(strict_types=1);namespace NetworkSwitch\Helper {?>' . file_get_contents(dirname(__DIR__) . '/libs/helper/ReplicationHelper.php') . '}');
 eval('declare(strict_types=1);namespace NetworkSwitch\Helper {?>' . file_get_contents(dirname(__DIR__) . '/libs/helper/VariableHelper.php') . '}');
 
 require_once dirname(__DIR__) . '/libs/SNMP.php';
@@ -54,6 +55,7 @@ class NetworkSwitch extends IPSModuleStrict
 {
     use \NetworkSwitch\Helper\BufferHelper;
     use \NetworkSwitch\Helper\DebugHelper;
+    use \NetworkSwitch\Helper\ReplicationStandby;
     use \NetworkSwitch\Helper\VariableHelper;
     use \NetworkSwitch\Tile;
 
@@ -77,9 +79,6 @@ class NetworkSwitch extends IPSModuleStrict
 
     /** Höchste Wartezeit auf eine andere laufende Anfrage in Millisekunden */
     private const LockWait = 8000;
-
-    /** REPLICATION_MODE_STANDBY (eigene Konstante, siehe Regel „Kernel-Konstanten und Mindestversion“) */
-    private const ReplicationStandby = 1;
 
     /** Texte des Kachel-Skripts (libs/tile/switch.js, libs/tile/ports.js) */
     private const TileTexts = [
@@ -135,8 +134,8 @@ class NetworkSwitch extends IPSModuleStrict
         $Interval = $this->ReadPropertyInteger(Property::Interval);
         $Configured = ($Host !== '') && ($this->ReadPropertyString(Property::ReadCommunity) !== '');
         $this->SetTimerInterval(self::Timer, ($Configured && ($Interval > 0)) ? max($Interval, self::MinInterval) * 1000 : 0);
-        if ($this->IsStandby()) {
-            // Slave einer Spiegelung: nichts senden. Der Timer darf laufen, Symcon führt ihn erst nach einem Failover aus.
+        if ($this->IsReplicationStandby()) {
+            // Slave einer Replikation: nichts senden. Der Timer darf laufen, Symcon führt ihn erst nach einem Failover aus.
             // Beim Befördern ruft Symcon ApplyChanges für Instanzen im Status 106 auf. Ohne Host bleibt die Instanz inaktiv.
             $this->SetStatus(($Host === '') ? IS_INACTIVE : self::StatusStandby);
             return;
@@ -473,25 +472,11 @@ class NetworkSwitch extends IPSModuleStrict
     }
 
     /**
-     * Ist dieses System ein Slave im StandBy, der den Master gerade nicht vertritt?
-     */
-    private function IsStandby(): bool
-    {
-        if (!function_exists('IPS_IsReplicationActive') || !function_exists('IPS_GetReplicationMode') || !IPS_IsReplicationActive()) {
-            return false;
-        }
-        if (IPS_GetReplicationMode() !== self::ReplicationStandby) {
-            return false;
-        }
-        return !(function_exists('IPS_IsReplicationFailoverActive') && IPS_IsReplicationFailoverActive());
-    }
-
-    /**
      * Prüft vor jeder Anfrage StandBy und Konfiguration und meldet, warum nichts gesendet wird.
      */
     private function CheckReady(): bool
     {
-        if ($this->IsStandby()) {
+        if ($this->IsReplicationStandby()) {
             echo $this->Translate('This system is in standby, no request is sent.') . PHP_EOL;
             return false;
         }
@@ -691,14 +676,21 @@ class NetworkSwitch extends IPSModuleStrict
         }
         $Writable = $this->ReadPropertyString(Property::WriteCommunity) !== '';
         $Rename = $this->ReadPropertyBoolean(Property::RenameVariables);
+        // Übersetzungen und Einstellungen einmal je Abfrage holen: je Variable dauert das bei vielen Ports mehrere Sekunden
+        $NameOptions = $this->NameOptions();
+        $Labels = [];
+        $Presentations = [];
         foreach (Variables::Values($State, time(), $Options) as [$Template, $Number, $Value]) {
             $Ident = Variables::Ident($Template, $Number);
             $Exists = $this->FindIDForIdent($Ident) > 0;
             // PoE ist nur über die Tabelle nach RFC 3621 schaltbar, nicht über Herstellerwerte
             $Switchable = $Writable && (($Template !== Variables::PortPoeEnable) || isset($State['ports'][$Number]['poeIndex']));
-            $this->RegisterDefinedVariable($Template, $Number, ($Number === null) ? '' : ($State['ports'][$Number]['name'] ?? ''), $Switchable);
+            $Labels[$Template] ??= $this->Translate(Variables::Definitions[$Template][Definition::Name]);
+            $Presentations[$Template][(int) $Switchable] ??= $this->VariablePresentation($Template, $Switchable);
+            $Name = self::VariableName($Template, $Number, ($Number === null) ? '' : ($State['ports'][$Number]['name'] ?? ''), $Labels[$Template], $NameOptions);
+            $this->RegisterDefinedVariable($Template, $Number, $Name, $Presentations[$Template][(int) $Switchable], $Switchable);
             if ($Rename && $Exists && self::IsPortVariable($Template)) {
-                $this->UpdatePortName($Template, $Number, $State['ports'][$Number]['name']);
+                $this->UpdatePortName($Ident, $Name);
             }
             if ($Exists && ($Ident === Variables::RunningSince) && (abs($this->GetValue($Ident) - $Value) < Variables::StartTimeTolerance)) {
                 continue;
@@ -716,18 +708,19 @@ class NetworkSwitch extends IPSModuleStrict
      * Name einer Variable. Port-Variablen heißen wie der Port im Switch, z. B. „Kamera PoE“; den Aufbau legen die
      * Einstellungen fest (siehe PortName).
      *
-     * @param array|null $Options Einstellungen zum Aufbau, null = gespeicherte Einstellungen der Instanz
+     * @param string $PortName Portname laut Switch (ifAlias)
+     * @param string $Label Übersetzte Bezeichnung aus der Definition
+     * @param array $Options Einstellungen zum Aufbau (siehe NameOptions)
      */
-    private function VariableName(string $Template, ?int $Number, string $PortName, ?array $Options = null): string
+    private static function VariableName(string $Template, ?int $Number, string $PortName, string $Label, array $Options): string
     {
-        $Name = $this->Translate(Variables::Definitions[$Template][Definition::Name]);
         if ($Number === null) {
-            return $Name;
+            return $Label;
         }
         if (!self::IsPortVariable($Template)) {
-            return sprintf($Name, $Number);
+            return sprintf($Label, $Number);
         }
-        return PortName::Build($Name, $Template === Variables::PortEnable, $Number, $PortName, $Options ?? $this->NameOptions());
+        return PortName::Build($Label, $Template === Variables::PortEnable, $Number, $PortName, $Options);
     }
 
     /**
@@ -748,7 +741,7 @@ class NetworkSwitch extends IPSModuleStrict
     private function NamePreview(array $Options): string
     {
         $Names = fn (int $Number, string $PortName): string => implode("\n", array_map(
-            fn (string $Template): string => '„' . $this->VariableName($Template, $Number, $PortName, $Options) . '“',
+            fn (string $Template): string => '„' . self::VariableName($Template, $Number, $PortName, $this->Translate(Variables::Definitions[$Template][Definition::Name]), $Options) . '“',
             [Variables::PortEnable, Variables::PortPoeEnable, Variables::PortLink]
         ));
         return $this->Translate('Example: port 7 with the name "Camera" becomes:') . "\n" . $Names(7, $this->Translate('Camera')) . "\n\n"
@@ -762,11 +755,10 @@ class NetworkSwitch extends IPSModuleStrict
      * eingeschaltet hat (Standard: aus). Dann folgen alle Port-Variablen dem Portnamen, auch selbst benannte. Formular und
      * README weisen darauf hin.
      */
-    private function UpdatePortName(string $Template, int $Number, string $PortName): void
+    private function UpdatePortName(string $Ident, string $Name): void
     {
-        $VariableID = $this->FindIDForIdent(Variables::Ident($Template, $Number));
+        $VariableID = $this->FindIDForIdent($Ident);
         $Current = IPS_GetName($VariableID);
-        $Name = $this->VariableName($Template, $Number, $PortName);
         if ($Current !== $Name) {
             $this->SendDebug('Rename', $Current . ' => ' . $Name, 0);
             IPS_SetName($VariableID, $Name);
@@ -777,16 +769,15 @@ class NetworkSwitch extends IPSModuleStrict
      * Legt eine Variable nach ihrer Definition an bzw. aktualisiert ihre Standard-Darstellung.
      * Name und Position gelten nur beim Anlegen, danach gehören sie dem Nutzer.
      *
-     * @param string $PortName Portname laut Switch (ifAlias) für den Namen einer neuen Port-Variable
+     * @param string $Name Name einer neuen Variable (siehe VariableName)
+     * @param array $Presentation Übersetzte Darstellung (siehe VariablePresentation)
      * @param bool $Writable Schalten ist möglich (Schreib-Community vorhanden)
      */
-    private function RegisterDefinedVariable(string $Template, ?int $Number, string $PortName, bool $Writable): void
+    private function RegisterDefinedVariable(string $Template, ?int $Number, string $Name, array $Presentation, bool $Writable): void
     {
         $Definition = Variables::Definitions[$Template];
         $Ident = Variables::Ident($Template, $Number);
-        $Name = $this->VariableName($Template, $Number, $PortName);
         $Switchable = isset($Definition[Definition::ReadOnly]);
-        $Presentation = $this->TranslatePresentation($Definition[($Switchable && !$Writable) ? Definition::ReadOnly : Definition::Presentation]);
         $Position = Variables::Position($Template, $Number);
         switch ($Definition[Definition::Type]) {
             case VARIABLETYPE_BOOLEAN:
@@ -804,6 +795,15 @@ class NetworkSwitch extends IPSModuleStrict
         if ($Switchable) {
             $Writable ? $this->EnableAction($Ident) : $this->DisableAction($Ident);
         }
+    }
+
+    /**
+     * Übersetzte Darstellung einer Variable. Schalter haben ohne Schreibrecht eine reine Anzeige.
+     */
+    private function VariablePresentation(string $Template, bool $Writable): array
+    {
+        $Definition = Variables::Definitions[$Template];
+        return $this->TranslatePresentation($Definition[(!$Writable && isset($Definition[Definition::ReadOnly])) ? Definition::ReadOnly : Definition::Presentation]);
     }
 
     /**

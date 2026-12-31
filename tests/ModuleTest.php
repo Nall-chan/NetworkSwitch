@@ -16,7 +16,7 @@ require_once __DIR__ . '/../libs/SwitchVariables.php';
 require_once __DIR__ . '/PresentationSchema.php';
 
 /**
- * Zustand der Spiegelung; die Test-Stubs kennen diese Funktionen nicht.
+ * Zustand der Replikation; die Test-Stubs kennen diese Funktionen nicht.
  */
 class ReplicationState
 {

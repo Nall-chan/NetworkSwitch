@@ -142,7 +142,6 @@ IPS_ApplyChanges(12345);
 | ---- | --------- |
 | 102 | Aktiv, der Switch antwortet |
 | 104 | Inaktiv, kein Host eingetragen |
-| 106 | StandBy: Dieses System ist der Slave einer Spiegelung und sendet nichts an den Switch |
 | 201 | Switch nicht erreichbar. Die Abfrage läuft im eingestellten Abstand weiter |
 | 202 | Lese-Community fehlt |
 
@@ -291,6 +290,10 @@ Zusätzlich gibt es eigene Aktionen mit der Instanz als Ziel, auch ohne Variable
 | Netzwerk-Switch | Gerät | NETSW | {30B6FE3E-A436-28B5-C641-7E7A8AF8DE57} |
 
 ### 2. Changelog
+
+**Version 0.11:**
+
+- Abfrage bei Switches mit vielen Ports deutlich beschleunigt
 
 **Version 0.10:**
 
